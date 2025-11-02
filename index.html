@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خريطة العقارات التفاعلية - </title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100%;
+            background: linear-gradient(135deg, #dfe4ea, #cfd8dc);
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .top-toolbar {
+            position: absolute;
+            top: 10px; /* تم الرفع للأعلى */
+            right: 15px; /* تم النقل إلى اليمين */
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 48px; /* تصغير العرض */
+        }
+
+        .tool-btn {
+            background: transparent;
+            border: none;
+            padding: 6px; /* تم التصغير */
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #495057;
+            font-size: 14px; /* تم التصغير */
+            width: 38px; /* تم التصغير */
+            height: 38px; /* تم التصغير */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .tool-btn:hover {
+            background: rgba(52, 144, 220, 0.1);
+            color: #6abf69;
+            transform: translateY(-1px);
+        }
+
+        .tool-btn.active {
+            background: #6abf69;
+            color: white;
+            box-shadow: 0 2px 8px rgba(52, 144, 220, 0.3);
+        }
+
+        .project-header {background: rgba(255,255,255,0.8);backdrop-filter: blur(12px);border-radius: 20px;box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 18px 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            max-width: 400px;
+        }
+
+        .project-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #2c3e50;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .company-name {
+            margin: 8px 0 0 0;
+            font-size: 14px;
+            color: #6abf69;
+            font-weight: 600;
+        }
+
+        .logo-container {
+            position: absolute;
+            bottom: 15px;
+            right: 5px;
+            z-index: 1000;
+            background: white;
+            border-radius: 50%;
+            padding: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+        }
+
+        .logo-container img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .control-btn {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #495057;
+            font-size: 18px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-btn:hover {
+            background: #6abf69;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(52, 144, 220, 0.3);
+        }
+
+        .zoom-controls {
+            position: absolute;
+            top: 10px;
+            right: 70px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .zoom-btn {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #495057;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .zoom-btn:first-child {
+            border-radius: 10px 10px 0 0;
+        }
+
+        .zoom-btn:last-child {
+            border-radius: 0 0 10px 10px;
+            border-top: none;
+        }
+
+        .zoom-btn:hover {
+            background: #6abf69;
+            color: white;
+        }
+
+        .coordinate-display {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #495057;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 5px;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+        }
+
+        .popup-content {
+            padding: 0;
+            min-width: 320px;
+            font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .popup-header {
+            background: linear-gradient(135deg, rgba(155,235,155,0.85), rgba(122,199,122,0.9));
+            color: white;
+            padding: 15px 20px;
+            margin: 0;
+        }
+
+        .popup-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .popup-body {
+            padding: 20px;
+        }
+
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f3f4;
+        }
+
+        .popup-row:last-child {
+            border-bottom: none;
+        }
+
+        .popup-label {
+            font-weight: 600;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .popup-label i {
+            color: #6abf69;
+            width: 16px;
+        }
+
+        .popup-value {
+            color: #212529;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .popup-actions {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #dfe4ea, #cfd8dc);
+            display: flex;
+            gap: 10px;
+        }
+
+        .export-pdf-btn, .zoom-to-btn, .google-maps-btn {
+            flex: 1;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .export-pdf-btn {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .zoom-to-btn {
+            background: linear-gradient(135deg, rgba(155,235,155,0.85), rgba(122,199,122,0.9));
+            color: white;
+        }
+
+        .google-maps-btn {
+            background: linear-gradient(135deg, #34a853 0%, #0f9d58 100%);
+            color: white;
+        }
+
+        .export-pdf-btn:hover, .zoom-to-btn:hover, .google-maps-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+       .measurement-tooltip {
+    display: inline-block;        /* ✅ يجعل الخلفية تغطي النص بالكامل */
+    background: rgba(52, 144, 220, 0.95);
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 10px rgba(52, 144, 220, 0.3);
+    border: 2px solid white;
+    backdrop-filter: blur(5px);
+    text-align: center;
+    direction: ltr;              /* ✅ ترتيب الأرقام من اليسار لليمين */
+    unicode-bidi: plaintext;     /* ✅ يحافظ على ترتيب الأرقام داخل النص */
+    white-space: nowrap;         /* ✅ يمنع التفاف النص أو انقسامه */
+    min-width: 60px;             /* ✅ يضمن عرض مناسب حتى للقيم القصيرة */
+}
+
+
+        .area-tooltip {
+            background: rgba(231, 76, 60, 0.95);
+            box-shadow: 0 2px 10px rgba(231, 76, 60, 0.3);
+        }
+
+        .location-pulse {
+            width: 30px;
+            height: 30px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .location-dot {
+            width: 12px;
+            height: 12px;
+            background: #28a745;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.3);
+            animation: locationPulse 2s infinite;
+        }
+
+        @keyframes locationPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7), 0 0 0 3px white;
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(40, 167, 69, 0), 0 0 0 3px white;
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(40, 167, 69, 0), 0 0 0 3px white;
+            }
+        }
+
+        .contact-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .contact-modal.active {
+            display: flex;
+        }
+
+        .contact-content {
+            background: white;
+            border-radius: 20px;
+            padding: 0;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .contact-modal.active .contact-content {
+            transform: scale(1);
+        }
+
+        .contact-header {
+            background: linear-gradient(135deg, rgba(155,235,155,0.85), rgba(122,199,122,0.9));
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .contact-header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .contact-body {
+            padding: 25px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            margin: 10px 0;
+            background: linear-gradient(135deg, #dfe4ea, #cfd8dc);
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .contact-item:hover {
+            background: #e3f2fd;
+            border-color: #6abf69;
+            transform: translateX(-5px);
+        }
+
+        .contact-item i {
+            font-size: 20px;
+            color: #6abf69;
+            width: 24px;
+            text-align: center;
+        }
+
+        .contact-item a {
+            color: #495057;
+            text-decoration: none;
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .close-modal {
+            background: linear-gradient(135deg, #000000 0%, #c0392b 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            margin-top: 20px;
+            width: 100%;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .close-modal:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: white;
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+            z-index: 10001;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 300px;
+            border-left: 4px solid #28a745;
+            transition: all 0.3s ease;
+        }
+
+        .notification.error {
+            border-left-color: #e74c3c;
+        }
+
+        .notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .notification i {
+            font-size: 18px;
+            color: #28a745;
+        }
+
+        .notification.error i {
+            color: #e74c3c;
+        }
+
+        @media (max-width: 768px) {
+            .project-header {background: rgba(255,255,255,0.8);backdrop-filter: blur(12px);border-radius: 20px;box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+                top: 10px;
+                padding: 12px 18px;
+                max-width: calc(100% - 30px);
+            }
+            
+            .project-title {
+                font-size: 16px;
+            }
+            
+            .company-name {
+                font-size: 12px;
+                margin-top: 6px;
+            }
+            
+            .top-toolbar {
+                top: 75px;
+                left: 15px;
+                flex-direction: column;
+                width: 50px;
+            }
+            
+            .tool-btn {
+                min-width: 40px;
+                height: 40px;
+                font-size: 14px;
+            }
+            
+            .popup-content {
+                min-width: 280px;
+            }
+            
+            .contact-content {
+                margin: 20px;
+                width: calc(100% - 40px);
+            }
+            
+            .logo-container {
+                width: 40px;
+                height: 40px;
+                padding: 5px;
+            }
+            
+            .logo-container img {
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        .leaflet-control-container {
+            display: none;
+        }
+/* 🌿 الشريط الجانبي */
+.sidebar {
+    position: fixed;
+    top: 40px;
+    left: -320px; /* مخفية افتراضياً */
+    width: 300px;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(10px);
+    border-right: 2px solid rgba(255,255,255,0.3);
+    box-shadow: 4px 0 30px rgba(0,0,0,0.15);
+    border-radius: 0 25px 25px 0;
+    overflow-y: auto;
+    padding: 25px 20px;
+    z-index: 1100;
+    direction: rtl;
+    transition: all 0.5s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.sidebar.active {
+    left: 0; /* تظهر القائمة */
+}
+
+/* 🏘️ العنوان */
+.sidebar h2 {
+    text-align: center;
+    color: #4aa34a;
+    font-weight: 800;
+    font-size: 22px;
+    margin-bottom: 20px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* 🔽 القائمة المنسدلة */
+.sidebar select {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.9);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    margin-bottom: 10px;
+    font-size: 15px;
+    outline: none;
+    color: #333;
+    transition: all 0.3s ease;
+}
+
+.sidebar select:hover, 
+.sidebar select:focus {
+    background: #e9f9e8;
+    box-shadow: 0 0 10px rgba(106,191,105,0.3);
+}
+
+/* ✏️ مربع البحث */
+.sidebar input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.9);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    margin-bottom: 15px;
+    font-size: 15px;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.sidebar input[type="text"]:focus {
+    background: #f5fff5;
+    box-shadow: 0 0 10px rgba(106,191,105,0.3);
+}
+
+/* 🗂️ قائمة العقارات */
+#landsListClient {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 20px;
+}
+
+/* 🎯 كل عنصر عقار */
+#landsListClient .land-item {
+    background: rgba(255,255,255,0.9);
+    border-radius: 14px;
+    padding: 12px 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+#landsListClient .land-item:hover {
+    transform: translateY(-3px);
+    background: linear-gradient(135deg, #eaffea, #ffffff);
+    box-shadow: 0 6px 18px rgba(106,191,105,0.3);
+}
+
+.toggle-btn {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  z-index: 1200;
+  padding: 12px 22px;
+  border-radius: 30px;
+  border: none;
+  background: blue;
+  color: white;
+  font-size:11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 6px 25px rgba(106,191,105,0.4);
+  transition: all 0.4s ease;
+  backdrop-filter: blur(10px);
+  width: 120px;
+  height: 40px;
+}
+
+.toggle-btn:hover {
+  transform: scale(1.05);
+  background: linear-gradient(135deg, #74cc73, #57b457);
+  box-shadow: 0 8px 30px rgba(106,191,105,0.6);
+}
+
+/* ✨ تأثير ناعم عند الضغط */
+.toggle-btn:active {
+  transform: scale(0.96);
+  box-shadow: 0 4px 15px rgba(106,191,105,0.3);
+}
+/* 🌈 أنيميشن ناعم لظهور القائمة */
+@keyframes slideInSidebar {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.sidebar.active {
+    animation: slideInSidebar 0.5s ease forwards;
+}
+
+
+#searchInput {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+.land-item {
+    background: linear-gradient(135deg, #dfe4ea, #cfd8dc);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-right: 4px solid #6abf69;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.land-item:hover {
+    background: #e3f2fd;
+}
+.land-item strong {
+    color: #6abf69;
+    display: block;
+    margin-bottom: 5px;
+}
+.land-item small {
+    color: #555;
+    font-size: 13px;
+}
+  .print-page {background: rgba(255,255,255,0.95);backdrop-filter: blur(10px);border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,0.2);
+    display: none;
+    position: fixed; 
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: white;
+    z-index: 5000;
+    padding: 40px;
+    box-sizing: border-box;
+    overflow-y: auto; /* ✅ التمرير مفعّل في الوضع العادي */
+    font-family: 'Arial', sans-serif;
+}
+
+.print-content {
+    max-width: 800px; 
+    margin: 0 auto; 
+    color: #333;
+}
+
+.print-header { 
+    text-align: center; 
+    border-bottom: 3px solid #8B4513; 
+    padding-bottom: 20px; 
+    margin-bottom: 30px; 
+}
+
+.print-title { 
+    font-size: 28px; 
+    font-weight: bold; 
+    color: #8B4513; 
+    margin: 0 0 10px 0; 
+}
+
+.print-subtitle { 
+    font-size: 16px; 
+    color: #666; 
+    margin: 0; 
+}
+
+.print-info-grid { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 20px; 
+    margin-bottom: 30px; 
+}
+
+.print-info-section { 
+    background: linear-gradient(135deg, #dfe4ea, #cfd8dc); 
+    padding: 20px; 
+    border-radius: 8px; 
+    border-left: 4px solid #8B4513; 
+}
+
+.print-info-section h3 { 
+    margin: 0 0 15px 0; 
+    color: #8B4513; 
+    font-size: 18px; 
+    border-bottom: 1px solid #ddd; 
+    padding-bottom: 8px; 
+}
+
+.print-info-row { 
+    display: flex; 
+    justify-content: space-between; 
+    margin-bottom: 10px; 
+    padding: 8px 0; 
+    border-bottom: 1px dotted #ccc; 
+}
+
+.print-info-row:last-child { border-bottom: none; }
+
+.print-info-label { 
+    font-weight: bold; 
+    color: #555; 
+    min-width: 120px; 
+}
+
+.print-info-value { 
+    color: #333; 
+    text-align: left; 
+}
+
+.print-map-container { 
+    width: 100%; 
+    height: 420px; 
+    border: 2px solid #8B4513; 
+    border-radius: 8px; 
+    margin: 20px 0; 
+    background: #f0f0f0; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    font-size: 18px; 
+    color: #666; 
+    overflow: hidden;
+}
+
+.print-footer { 
+    margin-top: 40px; 
+    padding-top: 20px; 
+    border-top: 2px solid #8B4513; 
+    text-align: center; 
+    color: #666; 
+    font-size: 14px; 
+}
+
+.print-buttons { 
+    position: fixed; 
+    top: 20px; 
+    right: 20px; 
+    display: flex; 
+    gap: 10px; 
+    z-index: 5001; 
+}
+
+.print-btn { 
+    padding: 10px 20px; 
+    border: none; 
+    border-radius: 5px; 
+    cursor: pointer; 
+    font-weight: bold; 
+    display: flex; 
+    align-items: center; 
+    gap: 8px; 
+}
+
+.print-btn.print-now { 
+    background: #8B4513; 
+    color: white; 
+}
+
+.print-btn.print-now:hover { 
+    background: #654321; 
+}
+
+.print-btn.close-print { 
+    background: #6c757d; 
+    color: white; 
+}
+
+.print-btn.close-print:hover { 
+    background: #5a6268; 
+}
+
+/* 🎯 إعدادات الطباعة */
+@media print {
+    .print-buttons { display: none !important; }
+    .print-page {background: rgba(255,255,255,0.95);backdrop-filter: blur(10px);border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,0.2); 
+        display: block !important; 
+        position: static !important; 
+        padding: 0 !important; 
+        margin: 0 !important; 
+        overflow: hidden !important; /* 🚫 اختفاء التمرير فقط في الطباعة */
+        width: 100%; 
+        height: 100%;
+    }
+    body {
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important; /* 🚫 إخفاء الشريط */
+        background: white !important;
+    }
+    body > *:not(.print-page) { display: none !important; }
+
+    @page {
+        size: A4;
+        margin: 0;
+    }
+}
+
+    
+button, .tool-btn, .zoom-btn, .control-btn {
+  transition: all 0.3s ease;
+}
+button:hover, .tool-btn:hover, .zoom-btn:hover, .control-btn:hover {
+  transform: scale(1.05);
+}
+.land-item {
+  animation: fadeInUp 0.4s ease both;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+</style>
+</head>
+<body>
+    
+    <!-- زر الفتح والإغلاق -->
+<button class="toggle-btn" onclick="toggleSidebar()">🏘️ قائمة العقارات</button>
+
+<!-- القائمة الجانبية -->
+<div class="sidebar" id="sidebar">
+    <h2>🏘️ قائمة العقارات</h2>
+
+    <select id="searchType">
+        <option value="all">🔍 البحث في الكل</option>
+        <option value="number">رقم العقار</option>
+        <option value="area">المساحة</option>
+        <option value="price">السعر</option>
+        <option value="status">الحالة</option>
+        <option value="regulation">التنظيم</option>
+    </select>
+
+    <input type="text" id="searchInput" placeholder="اكتب هنا للبحث...">
+
+    <div id="landsListClient">
+        <!-- يتم تعبئة العقارات هنا -->
+    </div>
+</div>
+
+    <div class="project-header">
+        <h1 class="project-title">خريطة العقارات التفاعلية</h1>
+        
+    </div>
+
+    
+    <div class="logo-container">
+        <img src="data:image/png;base64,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" alt="شعار الشركة">
+    </div>
+    
+
+    <div class="top-toolbar">
+        <button class="tool-btn" data-tool="measure-distance" onclick="toggleTool('measure-distance')" title="قياس المسافة">
+            <i class="fas fa-ruler"></i>
+        </button>
+        <button class="tool-btn" data-tool="measure-area" onclick="toggleTool('measure-area')" title="قياس المساحة">
+            <i class="fas fa-draw-polygon"></i>
+        </button>
+        <button class="tool-btn" data-tool="draw-point" onclick="toggleTool('draw-point')" title="إضافة نقطة">
+            <i class="fas fa-map-pin"></i>
+        </button>
+        <button class="tool-btn" data-tool="draw-line" onclick="toggleTool('draw-line')" title="رسم خط">
+            <i class="fas fa-minus"></i>
+        </button>
+        <button class="tool-btn" data-tool="draw-polygon" onclick="toggleTool('draw-polygon')" title="رسم مضلع">
+            <i class="fas fa-draw-polygon"></i>
+        </button>
+        <button class="tool-btn" onclick="location.reload()" title="مسح الرسوم">
+            <i class="fas fa-eraser"></i>
+        </button>
+        <button class="tool-btn" onclick="zoomToExtent()" title="عرض جميع القطع">
+            <i class="fas fa-expand"></i>
+        </button>
+        <div style="height: 2px; width: 30px; background: #e0e0e0; margin: 5px 0; align-self: center;"></div>
+        <button class="tool-btn layer-btn active" data-layer="hybrid" onclick="switchBaseLayer('hybrid')" title="خريطة هجين">
+            <i class="fas fa-globe"></i>
+        </button>
+        <button class="tool-btn layer-btn" data-layer="satellite" onclick="switchBaseLayer('satellite')" title="صورة جوية">
+            <i class="fas fa-satellite"></i>
+        </button>
+        <button class="tool-btn layer-btn" data-layer="osm" onclick="switchBaseLayer('osm')" title="خريطة الشوارع">
+            <i class="fas fa-map"></i>
+        </button>
+        <div style="height: 2px; width: 30px; background: #e0e0e0; margin: 5px 0; align-self: center;"></div>
+        <button class="tool-btn" data-tool="location" onclick="toggleTool('location')" title="موقعي">
+            <i class="fas fa-location-crosshairs"></i>
+        </button>
+        
+    </div>
+
+
+
+    <div class="zoom-controls">
+        <button class="zoom-btn" onclick="map.zoomIn()" title="تكبير">+</button>
+        <button class="zoom-btn" onclick="map.zoomOut()" title="تصغير">-</button>
+    </div>
+
+    <div id="map"></div>
+
+
+<button onclick="toggleContactModal()" 
+    style="
+        position: fixed;
+        bottom: 20px;
+        right: 90px;
+        background: blue;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 65px;
+        height: 65px;
+        font-size: 24px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        cursor: pointer;
+        z-index: 2000;
+        transition: transform 0.2s ease;
+    "
+    onmouseover="this.style.transform='scale(1.1)'"
+    onmouseout="this.style.transform='scale(1)'"
+    title="تواصل معنا">
+    <i class="fas fa-phone"></i>
+</button>
+
+
+    <div class="contact-modal" id="contactModal">
+        <div class="contact-content">
+            <div class="contact-header">
+                <h2><i class="fas fa-phone"></i> تواصل معنا</h2>
+                
+            </div>
+            <div class="contact-body">
+                
+                <div class="contact-item">
+                    <i class="fas fa-phone"></i>
+                    <a href="tel:123456789">123456789</a>
+                </div>
+                
+                
+                
+                <div class="contact-item">
+                    <i class="fas fa-phone"></i>
+                    <a href="tel:123456789">123456789</a>
+                </div>
+                
+                
+                
+                <div class="contact-item">
+                    <i class="fab fa-whatsapp"></i>
+                    <a href="https://wa.me/123456789" target="_blank" rel="noopener noreferrer">واتساب</a>
+                </div>
+                
+                
+                
+                <div class="contact-item">
+                    <i class="fab fa-facebook"></i>
+                    <a href="aaaaaaaaaaaaa" target="_blank" rel="noopener noreferrer">فيسبوك</a>
+                </div>
+                
+                
+                
+                <div class="contact-item">
+                    <i class="fab fa-instagram"></i>
+                    <a href="aaaaaaaaaaaaa" target="_blank" rel="noopener noreferrer">انستغرام</a>
+                </div>
+                
+                
+                <button class="close-modal" onclick="toggleContactModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+     <!-- ✅ واجهة الطباعة -->
+<div class="print-page" id="printPage">
+    <div class="print-buttons">
+        <button class="print-btn print-now" onclick="window.print()">
+            <i class="fas fa-print"></i> طباعة الآن
+        </button>
+        <button class="print-btn close-print" onclick="closePrintView()">
+            <i class="fas fa-times"></i> إغلاق
+        </button>
+    </div>
+    <div class="print-content">
+        <div class="print-header">
+            <h1 class="print-title">تقرير معلومات وموقع عقار</h1>
+        </div>
+
+        <div class="print-info-grid">
+            <div class="print-info-section">
+                                                                     <h3>معلومات العقار</h3>
+                <div class="print-info-row"><div class="print-info-label">رقم العقار:</div><div class="print-info-value" id="printLandNumber"></div></div>
+                <div class="print-info-row"><div class="print-info-label">المساحة:</div><div class="print-info-value" id="printLandArea"></div></div>
+                <div class="print-info-row"><div class="print-info-label">السعر:</div><div class="print-info-value" id="printLandPrice"></div></div>
+                <div class="print-info-row"><div class="print-info-label">المالك:</div><div class="print-info-value" id="printLandOwner"></div></div>
+                <div class="print-info-row"><div class="print-info-label">التنظيم:</div><div class="print-info-value" id="printLandRegulation"></div></div>
+
+            </div>
+
+            <div class="print-info-section">
+                <h3>معلومات إضافية</h3>
+                <div class="print-info-row"><div class="print-info-label">التاريخ:</div><div class="print-info-value" id="printDate"></div></div>
+                <div class="print-info-row"><div class="print-info-label">الوقت:</div><div class="print-info-value" id="printTime"></div></div>
+                <div class="print-info-row"><div class="print-info-label">الدائرة / القسم :</div><div class="print-info-value" id="-"></div></div>
+                <div class="print-info-row"><div class="print-info-label">دقق من قبل:</div><div class="print-info-value" id="-"></div></div>
+            </div>
+        </div>
+
+        <div class="print-map-section">
+            <h3>موقع العقار على الخريطة</h3>
+            <div id="printMapContainer" class="print-map-container">جاري تحميل الخريطة...</div>
+        </div>
+
+
+        <div class="print-info-row"><div class="print-info-label">ملاحظات:---------------------------------------------------------------------------------------------------------------------------------------------------</div><div class="print-info-value" id="-"></div></div>
+
+        <div class="print-footer">
+            <p><span id="companyName">Generated by maps system</span></p>
+        </div>
+    </div>
+</div>
+
+    <script>
+ function renderLandsList() {
+    const list = document.getElementById('landsListClient');
+    const search = document.getElementById('searchInput').value.trim().toLowerCase();
+    const type = document.getElementById('searchType').value;
+
+    const filtered = landsData.filter(function(l) {
+        if (!search) return true;
+
+        // تحويل كل القيم إلى نصوص صغيرة لتوحيد البحث
+        const fields = {
+            number: (l.number || '').toString().toLowerCase(),
+            area: (l.area || '').toString().toLowerCase(),
+            price: (l.price || '').toString().toLowerCase(),
+            status: (l.status || '').toString().toLowerCase(),
+            regulation: (l.regulation || '').toString().toLowerCase()
+        };
+
+        if (type === 'all') {
+            const combined = Object.values(fields).join(' ');
+            return combined.includes(search);
+        } else {
+            return fields[type] && fields[type].includes(search);
+        }
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<p style="text-align:center;color:#999;">لا توجد نتائج</p>';
+        return;
+    }
+
+    // إضافة كاونتر بعدد النتائج
+    const counterHTML = '<p style="text-align:center;color:#555;font-size:13px;">عدد النتائج: ' + filtered.length + '</p>';
+
+    list.innerHTML = counterHTML + filtered.map(function(land) {
+        return '<div class="land-item" onclick="focusLand(\'' + land.id + '\')">' +
+               '<strong>عقار رقم: ' + (land.number || 'غير محدد') + '</strong>' +
+               '<small>المساحة: ' + (land.area || '') + ' م² | السعر: ' + (land.price || 'غير محدد') + '</small><br>' +
+               '<small>الحالة: ' + (land.status || 'غير محدد') + '</small>' +
+               '<small>التنظيم: ' + (land.regulation || 'غير محدد') + '</small>' +
+               '</div>';
+    }).join('');
+}
+
+function focusLand(landId) {
+    const land = landsData.find(function(l){ return l.id === landId; });
+    if (!land) return;
+    const layer = L.geoJSON(land.geometry).addTo(map);
+    map.fitBounds(layer.getBounds());
+    setTimeout(function(){
+        layer.eachLayer(function(l){ l.openPopup(); });
+    }, 500);
+    setTimeout(function(){ map.removeLayer(layer); }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    renderLandsList();
+    document.getElementById('searchInput').addEventListener('input', renderLandsList);
+    document.getElementById('searchType').addEventListener('change', renderLandsList);
+});
+
+        const landsData = [{"id":"land_1762098615134_0.35866743605266116","number":"قطعة-1","area":625,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196492_ccw1sl00m","number":"قطعة-1","area":732,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984617,31.18994],[35.984578,31.189805],[35.984572,31.18979],[35.984563,31.189776],[35.984551,31.189764],[35.984538,31.189754],[35.984522,31.189746],[35.984505,31.18974],[35.984487,31.189737],[35.984469,31.189737],[35.98445,31.189739],[35.984293,31.189772],[35.984358,31.189995],[35.984617,31.18994]]]}}},{"id":"land_1762098615136_0.3661691931429043","number":"قطعة-2","area":630,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_lwrxira8q","number":"قطعة-2","area":738,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984358,31.189995],[35.984293,31.189772],[35.984136,31.189805],[35.984121,31.189809],[35.984106,31.189814],[35.984093,31.189822],[35.984082,31.189831],[35.984072,31.189842],[35.984064,31.189854],[35.984059,31.189867],[35.984056,31.18988],[35.984056,31.189894],[35.984058,31.189907],[35.984099,31.19005],[35.984358,31.189995]]]}}},{"id":"land_1762098615136_0.7531065673819484","number":"قطعة-3","area":668,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_oeb0pyfnj","number":"قطعة-3","area":782,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983982,31.190093],[35.983937,31.189939],[35.983931,31.189925],[35.983922,31.189911],[35.983911,31.189899],[35.983897,31.189888],[35.983881,31.18988],[35.983864,31.189874],[35.983846,31.189871],[35.983828,31.189871],[35.98381,31.189873],[35.983657,31.189905],[35.983727,31.190147],[35.983982,31.190093]]]}}},{"id":"land_1762098615136_0.4598929774021019","number":"قطعة-4","area":671,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_p6nplcn95","number":"قطعة-4","area":786,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983727,31.190147],[35.983657,31.189905],[35.983504,31.189938],[35.983488,31.189942],[35.983474,31.189948],[35.983461,31.189957],[35.983449,31.189967],[35.983439,31.189978],[35.983432,31.189991],[35.983427,31.190004],[35.983425,31.190018],[35.983425,31.190032],[35.983428,31.190046],[35.983473,31.190202],[35.983727,31.190147]]]}}},{"id":"land_1762098615136_0.9982327572004722","number":"قطعة-5","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_7pj1i4v2h","number":"قطعة-5","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984678,31.19015],[35.984617,31.18994],[35.984358,31.189995],[35.984419,31.190205],[35.984678,31.19015]]]}}},{"id":"land_1762098615136_0.820801060690235","number":"قطعة-6","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_po3g0m0mk","number":"قطعة-6","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984419,31.190205],[35.984358,31.189995],[35.984099,31.19005],[35.98416,31.19026],[35.984419,31.190205]]]}}},{"id":"land_1762098615137_0.7001763128555323","number":"قطعة-7","area":675,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_i1jmnptvz","number":"قطعة-7","area":791,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98335,31.190228],[35.983305,31.190072],[35.983299,31.190057],[35.98329,31.190043],[35.983279,31.190031],[35.983265,31.190021],[35.983249,31.190013],[35.983232,31.190007],[35.983214,31.190004],[35.983196,31.190004],[35.983178,31.190006],[35.983025,31.190038],[35.983096,31.190282],[35.98335,31.190228]]]}}},{"id":"land_1762098615137_0.6540069312068981","number":"قطعة-8","area":679,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_q043usvvn","number":"قطعة-8","area":795,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983096,31.190282],[35.983025,31.190038],[35.982872,31.19007],[35.982857,31.190075],[35.982842,31.190081],[35.982829,31.190089],[35.982817,31.190099],[35.982808,31.190111],[35.9828,31.190124],[35.982795,31.190137],[35.982793,31.190151],[35.982793,31.190165],[35.982796,31.190179],[35.982841,31.190337],[35.983096,31.190282]]]}}},{"id":"land_1762098615137_0.21903898392478216","number":"قطعة-9","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196494_i9v5kcob9","number":"قطعة-9","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984042,31.190303],[35.983982,31.190093],[35.983727,31.190147],[35.983788,31.190357],[35.984042,31.190303]]]}}},{"id":"land_1762098615137_0.14687403799286658","number":"قطعة-10","area":665,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_tnnbsnasq","number":"قطعة-10","area":779,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.982719,31.190363],[35.982673,31.190205],[35.982667,31.19019],[35.982658,31.190176],[35.982647,31.190164],[35.982633,31.190154],[35.982617,31.190145],[35.9826,31.19014],[35.982582,31.190137],[35.982564,31.190136],[35.982545,31.190139],[35.982399,31.190171],[35.982457,31.190375],[35.982469,31.190415],[35.982719,31.190363]]]}}},{"id":"land_1762098615137_0.7066757275675051","number":"قطعة-11","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_h2mh1otw1","number":"قطعة-11","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983788,31.190357],[35.983727,31.190147],[35.983473,31.190202],[35.983533,31.190412],[35.983788,31.190357]]]}}},{"id":"land_1762098615137_0.49060093467681587","number":"قطعة-12","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_xm8uwkbjv","number":"قطعة-12","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984739,31.19036],[35.984678,31.19015],[35.984419,31.190205],[35.98448,31.190415],[35.984739,31.19036]]]}}},{"id":"land_1762098615137_0.9283472471160535","number":"قطعة-13","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_n2vdcipbf","number":"قطعة-13","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98448,31.190415],[35.984419,31.190205],[35.98416,31.19026],[35.984221,31.19047],[35.98448,31.190415]]]}}},{"id":"land_1762098615137_0.05112464593348798","number":"قطعة-14","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_1cxdyy4an","number":"قطعة-14","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983411,31.190438],[35.98335,31.190228],[35.983096,31.190282],[35.983157,31.190492],[35.983411,31.190438]]]}}},{"id":"land_1762098615138_0.9067248146198298","number":"قطعة-15","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_5vrm1rv68","number":"قطعة-15","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983157,31.190492],[35.983096,31.190282],[35.982841,31.190337],[35.982902,31.190547],[35.983157,31.190492]]]}}},{"id":"land_1762098615138_0.6678967848177211","number":"قطعة-16","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_9dugpsp29","number":"قطعة-16","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984103,31.190513],[35.984042,31.190303],[35.983788,31.190357],[35.983849,31.190567],[35.984103,31.190513]]]}}},{"id":"land_1762098615138_0.9929511234340443","number":"قطعة-17","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_i4c64i9og","number":"قطعة-17","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983849,31.190567],[35.983788,31.190357],[35.983533,31.190412],[35.983594,31.190622],[35.983849,31.190567]]]}}},{"id":"land_1762098615138_0.2543352944002747","number":"قطعة-18","area":604,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_c2p8j797u","number":"قطعة-18","area":708,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.982781,31.190577],[35.982719,31.190363],[35.982469,31.190415],[35.98253,31.19063],[35.982781,31.190577]]]}}},{"id":"land_1762098615138_0.027400460177870234","number":"قطعة-19","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_un54i5xpq","number":"قطعة-19","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984799,31.19057],[35.984739,31.19036],[35.98448,31.190415],[35.984541,31.190625],[35.984799,31.19057]]]}}},{"id":"land_1762098615138_0.7364561532593372","number":"قطعة-20","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_kzk3fusz4","number":"قطعة-20","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984541,31.190625],[35.98448,31.190415],[35.984221,31.19047],[35.984282,31.190681],[35.984541,31.190625]]]}}},{"id":"land_1762098615138_0.7644430958771665","number":"قطعة-21","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_gnnqzh5ng","number":"قطعة-21","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983472,31.190648],[35.983411,31.190438],[35.983157,31.190492],[35.983218,31.190702],[35.983472,31.190648]]]}}},{"id":"land_1762098615138_0.5020947454969568","number":"قطعة-22","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_jz4lus9a9","number":"قطعة-22","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983218,31.190702],[35.983157,31.190492],[35.982902,31.190547],[35.982963,31.190757],[35.983218,31.190702]]]}}},{"id":"land_1762098615138_0.3501964931448819","number":"قطعة-23","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_xf401e9pz","number":"قطعة-23","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984164,31.190723],[35.984103,31.190513],[35.983849,31.190567],[35.98391,31.190777],[35.984164,31.190723]]]}}},{"id":"land_1762098615138_0.2664687172948166","number":"قطعة-24","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_836tiddoa","number":"قطعة-24","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98391,31.190777],[35.983849,31.190567],[35.983594,31.190622],[35.983655,31.190832],[35.98391,31.190777]]]}}},{"id":"land_1762098615138_0.9275083471439999","number":"قطعة-25","area":607,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_fsddj74n1","number":"قطعة-25","area":711,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.982843,31.190791],[35.982781,31.190577],[35.98253,31.19063],[35.982591,31.190845],[35.982843,31.190791]]]}}},{"id":"land_1762098615138_0.13851637123297655","number":"قطعة-26","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_9uycgimly","number":"قطعة-26","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98486,31.19078],[35.984799,31.19057],[35.984541,31.190625],[35.984601,31.190835],[35.98486,31.19078]]]}}},{"id":"land_1762098615139_0.5925511539497371","number":"قطعة-27","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_pt83diytb","number":"قطعة-27","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984601,31.190835],[35.984541,31.190625],[35.984282,31.190681],[35.984343,31.190891],[35.984601,31.190835]]]}}},{"id":"land_1762098615139_0.6945338272635404","number":"قطعة-28","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196495_53019j0v0","number":"قطعة-28","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983533,31.190858],[35.983472,31.190648],[35.983218,31.190702],[35.983279,31.190913],[35.983533,31.190858]]]}}},{"id":"land_1762098615139_0.3479287025627352","number":"قطعة-29","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_ifieopllb","number":"قطعة-29","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983279,31.190913],[35.983218,31.190702],[35.982963,31.190757],[35.983024,31.190967],[35.983279,31.190913]]]}}},{"id":"land_1762098615139_0.8520137307946591","number":"قطعة-30","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_82nl6ktam","number":"قطعة-30","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984225,31.190933],[35.984164,31.190723],[35.98391,31.190777],[35.983971,31.190987],[35.984225,31.190933]]]}}},{"id":"land_1762098615139_0.5848986016206014","number":"قطعة-31","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_dbc6uarls","number":"قطعة-31","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983971,31.190987],[35.98391,31.190777],[35.983655,31.190832],[35.983716,31.191042],[35.983971,31.190987]]]}}},{"id":"land_1762098615139_0.06353633100972189","number":"قطعة-32","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_ygj81dt84","number":"قطعة-32","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984921,31.19099],[35.98486,31.19078],[35.984601,31.190835],[35.984662,31.191045],[35.984921,31.19099]]]}}},{"id":"land_1762098615139_0.2892257943511961","number":"قطعة-33","area":609,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_krt9xyydk","number":"قطعة-33","area":714,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.982906,31.191006],[35.982843,31.190791],[35.982591,31.190845],[35.982618,31.190939],[35.982652,31.191059],[35.982906,31.191006]]]}}},{"id":"land_1762098615139_0.8142644810629278","number":"قطعة-34","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_p1mjaqstt","number":"قطعة-34","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984662,31.191045],[35.984601,31.190835],[35.984343,31.190891],[35.984404,31.191101],[35.984662,31.191045]]]}}},{"id":"land_1762098615139_0.4586515347827057","number":"قطعة-35","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_sr40fr5fu","number":"قطعة-35","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983594,31.191068],[35.983533,31.190858],[35.983279,31.190913],[35.98334,31.191123],[35.983594,31.191068]]]}}},{"id":"land_1762098615139_0.6500077263903447","number":"قطعة-36","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_8dbgp7nbo","number":"قطعة-36","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98334,31.191123],[35.983279,31.190913],[35.983024,31.190967],[35.983085,31.191177],[35.98334,31.191123]]]}}},{"id":"land_1762098615139_0.5396639523892529","number":"قطعة-37","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_hxk7cay1j","number":"قطعة-37","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984286,31.191143],[35.984225,31.190933],[35.983971,31.190987],[35.984032,31.191197],[35.984286,31.191143]]]}}},{"id":"land_1762098615139_0.30251924748963044","number":"قطعة-38","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_xx7ktiaax","number":"قطعة-38","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984032,31.191197],[35.983971,31.190987],[35.983716,31.191042],[35.983777,31.191252],[35.984032,31.191197]]]}}},{"id":"land_1762098615139_0.07820270365477044","number":"قطعة-39","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_arxp7iqeg","number":"قطعة-39","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984982,31.1912],[35.984921,31.19099],[35.984662,31.191045],[35.984723,31.191255],[35.984982,31.1912]]]}}},{"id":"land_1762098615139_0.7139513416648101","number":"قطعة-40","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_d1dovrneo","number":"قطعة-40","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.982968,31.19122],[35.982906,31.191006],[35.982652,31.191059],[35.98267,31.191124],[35.982713,31.191274],[35.982968,31.19122]]]}}},{"id":"land_1762098615140_0.6985453442086614","number":"قطعة-41","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_ytp1xze10","number":"قطعة-41","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984723,31.191255],[35.984662,31.191045],[35.984404,31.191101],[35.984465,31.191311],[35.984723,31.191255]]]}}},{"id":"land_1762098615140_0.6013884087493073","number":"قطعة-42","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_71dioou8x","number":"قطعة-42","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983655,31.191278],[35.983594,31.191068],[35.98334,31.191123],[35.9834,31.191333],[35.983655,31.191278]]]}}},{"id":"land_1762098615140_0.19550646523551485","number":"قطعة-43","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_bcokwe0mr","number":"قطعة-43","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.9834,31.191333],[35.98334,31.191123],[35.983085,31.191177],[35.983146,31.191387],[35.9834,31.191333]]]}}},{"id":"land_1762098615140_0.6819571281899566","number":"قطعة-44","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_bzu6vhebi","number":"قطعة-44","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984347,31.191353],[35.984286,31.191143],[35.984032,31.191197],[35.984093,31.191407],[35.984347,31.191353]]]}}},{"id":"land_1762098615140_0.5212882877883688","number":"قطعة-45","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_f8qa6d5c4","number":"قطعة-45","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984093,31.191407],[35.984032,31.191197],[35.983777,31.191252],[35.983838,31.191462],[35.984093,31.191407]]]}}},{"id":"land_1762098615140_0.5006633604879535","number":"قطعة-46","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_ebwi6kei7","number":"قطعة-46","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985043,31.19141],[35.984982,31.1912],[35.984723,31.191255],[35.984784,31.191465],[35.985043,31.19141]]]}}},{"id":"land_1762098615140_0.004350425801489699","number":"قطعة-47","area":602,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_3nr277suo","number":"قطعة-47","area":706,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983029,31.19143],[35.982968,31.19122],[35.982713,31.191274],[35.982722,31.191307],[35.982773,31.191484],[35.983029,31.19143]]]}}},{"id":"land_1762098615140_0.5203019399280592","number":"قطعة-48","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_n0brczmui","number":"قطعة-48","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984784,31.191465],[35.984723,31.191255],[35.984465,31.191311],[35.984525,31.191521],[35.984784,31.191465]]]}}},{"id":"land_1762098615140_0.42880486413557073","number":"قطعة-49","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_ld9x3w74n","number":"قطعة-49","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983716,31.191488],[35.983655,31.191278],[35.9834,31.191333],[35.983461,31.191543],[35.983716,31.191488]]]}}},{"id":"land_1762098615140_0.015795222017845667","number":"قطعة-50","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_slq46ex9t","number":"قطعة-50","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983461,31.191543],[35.9834,31.191333],[35.983146,31.191387],[35.983207,31.191597],[35.983461,31.191543]]]}}},{"id":"land_1762098615140_0.09172671973341595","number":"قطعة-51","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_rao7q2qkc","number":"قطعة-51","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984408,31.191563],[35.984347,31.191353],[35.984093,31.191407],[35.984153,31.191617],[35.984408,31.191563]]]}}},{"id":"land_1762098615140_0.14398040979664695","number":"قطعة-52","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_xxtprqyo8","number":"قطعة-52","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984153,31.191617],[35.984093,31.191407],[35.983838,31.191462],[35.983899,31.191672],[35.984153,31.191617]]]}}},{"id":"land_1762098615140_0.920696955207539","number":"قطعة-53","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_dqsoiu3ky","number":"قطعة-53","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985104,31.19162],[35.985043,31.19141],[35.984784,31.191465],[35.984845,31.191675],[35.985104,31.19162]]]}}},{"id":"land_1762098615140_0.4886433717309814","number":"قطعة-54","area":605,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_i8fkc7sik","number":"قطعة-54","area":709,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98309,31.19164],[35.983029,31.19143],[35.982773,31.191484],[35.982774,31.191489],[35.982827,31.191675],[35.982832,31.191694],[35.98309,31.19164]]]}}},{"id":"land_1762098615140_0.16832789671516135","number":"قطعة-55","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196496_sycdgj9n2","number":"قطعة-55","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984845,31.191675],[35.984784,31.191465],[35.984525,31.191521],[35.984586,31.191731],[35.984845,31.191675]]]}}},{"id":"land_1762098615140_0.04276554144365485","number":"قطعة-56","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_41m4iffre","number":"قطعة-56","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983777,31.191698],[35.983716,31.191488],[35.983461,31.191543],[35.983522,31.191753],[35.983777,31.191698]]]}}},{"id":"land_1762098615140_0.6275584107545185","number":"قطعة-57","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_wy4s1t8xe","number":"قطعة-57","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983522,31.191753],[35.983461,31.191543],[35.983207,31.191597],[35.983268,31.191807],[35.983522,31.191753]]]}}},{"id":"land_1762098615140_0.7069492482986598","number":"قطعة-58","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_ytsbhve3e","number":"قطعة-58","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984469,31.191773],[35.984408,31.191563],[35.984153,31.191617],[35.984214,31.191827],[35.984469,31.191773]]]}}},{"id":"land_1762098615140_0.3727029912196802","number":"قطعة-59","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_4n10likd7","number":"قطعة-59","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984214,31.191827],[35.984153,31.191617],[35.983899,31.191672],[35.98396,31.191882],[35.984214,31.191827]]]}}},{"id":"land_1762098615141_0.033925519901378376","number":"قطعة-60","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_pm678p17u","number":"قطعة-60","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985165,31.19183],[35.985104,31.19162],[35.984845,31.191675],[35.984906,31.191885],[35.985165,31.19183]]]}}},{"id":"land_1762098615141_0.8453912211944447","number":"قطعة-61","area":607,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_9kfbmdfd1","number":"قطعة-61","area":712,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983151,31.19185],[35.98309,31.19164],[35.982832,31.191694],[35.982878,31.191854],[35.982892,31.191905],[35.983151,31.19185]]]}}},{"id":"land_1762098615141_0.26991386239685966","number":"قطعة-62","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_qt62vhezs","number":"قطعة-62","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984906,31.191885],[35.984845,31.191675],[35.984586,31.191731],[35.984647,31.191941],[35.984906,31.191885]]]}}},{"id":"land_1762098615141_0.48477087980998135","number":"قطعة-63","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_02m37roiu","number":"قطعة-63","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983838,31.191908],[35.983777,31.191698],[35.983522,31.191753],[35.983583,31.191963],[35.983838,31.191908]]]}}},{"id":"land_1762098615141_0.6281488657962432","number":"قطعة-64","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_3mtezxka5","number":"قطعة-64","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983583,31.191963],[35.983522,31.191753],[35.983268,31.191807],[35.983329,31.192017],[35.983583,31.191963]]]}}},{"id":"land_1762098615141_0.17914843569722927","number":"قطعة-65","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_l2jjxoebg","number":"قطعة-65","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98453,31.191983],[35.984469,31.191773],[35.984214,31.191827],[35.984275,31.192037],[35.98453,31.191983]]]}}},{"id":"land_1762098615141_0.25101964747855965","number":"قطعة-66","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_drry9y79p","number":"قطعة-66","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984275,31.192037],[35.984214,31.191827],[35.98396,31.191882],[35.984021,31.192092],[35.984275,31.192037]]]}}},{"id":"land_1762098615141_0.5868583897282771","number":"قطعة-67","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_ehjuhbuzc","number":"قطعة-67","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985226,31.19204],[35.985165,31.19183],[35.984906,31.191885],[35.984967,31.192095],[35.985226,31.19204]]]}}},{"id":"land_1762098615141_0.1478655280741621","number":"قطعة-68","area":610,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_k82ly92pr","number":"قطعة-68","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983211,31.19206],[35.983151,31.19185],[35.982892,31.191905],[35.982929,31.192032],[35.982952,31.192115],[35.983211,31.19206]]]}}},{"id":"land_1762098615141_0.18165750680709047","number":"قطعة-69","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_20xzekayo","number":"قطعة-69","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984967,31.192095],[35.984906,31.191885],[35.984647,31.191941],[35.984708,31.192151],[35.984967,31.192095]]]}}},{"id":"land_1762098615141_0.9742524559606424","number":"قطعة-70","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_wyfk4j6ou","number":"قطعة-70","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983899,31.192118],[35.983838,31.191908],[35.983583,31.191963],[35.983644,31.192173],[35.983899,31.192118]]]}}},{"id":"land_1762098615141_0.26860255895513907","number":"قطعة-71","area":600,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_uvbybcpn6","number":"قطعة-71","area":704,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983644,31.192173],[35.983583,31.191963],[35.983329,31.192017],[35.98339,31.192227],[35.983644,31.192173]]]}}},{"id":"land_1762098615141_0.01688083725761269","number":"قطعة-72","area":675,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_9g0tb6frk","number":"قطعة-72","area":791,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984499,31.192248],[35.984514,31.192244],[35.984529,31.192237],[35.984542,31.192229],[35.984554,31.192219],[35.984563,31.192207],[35.984571,31.192195],[35.984575,31.192181],[35.984578,31.192167],[35.984578,31.192153],[35.984575,31.192139],[35.98453,31.191983],[35.984275,31.192037],[35.984346,31.192281],[35.984499,31.192248]]]}}},{"id":"land_1762098615141_0.7213079893098063","number":"قطعة-73","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_0l3krhw7k","number":"قطعة-73","area":716,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985287,31.19225],[35.985226,31.19204],[35.984967,31.192095],[35.985028,31.192305],[35.985287,31.19225]]]}}},{"id":"land_1762098615141_0.2855372381987368","number":"قطعة-74","area":675,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_biqd8scjs","number":"قطعة-74","area":791,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984193,31.192314],[35.984346,31.192281],[35.984275,31.192037],[35.984021,31.192092],[35.984066,31.192248],[35.984071,31.192262],[35.984079,31.192274],[35.984089,31.192285],[35.9841,31.192295],[35.984114,31.192304],[35.984129,31.19231],[35.984144,31.192314],[35.984161,31.192316],[35.984177,31.192316],[35.984193,31.192314]]]}}},{"id":"land_1762098615141_0.2528065075325806","number":"قطعة-75","area":855,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_gna5m5q60","number":"قطعة-75","area":1002,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988411,31.192277],[35.988387,31.192169],[35.988353,31.192009],[35.988349,31.191991],[35.988169,31.192025],[35.988152,31.19203],[35.988135,31.192037],[35.98812,31.192046],[35.988108,31.192058],[35.988097,31.192071],[35.98809,31.192086],[35.988085,31.192101],[35.988084,31.192117],[35.988086,31.192133],[35.988127,31.192323],[35.988411,31.192277]]]}}},{"id":"land_1762098615141_0.44484656690912583","number":"قطعة-76","area":674,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_7f7heewbz","number":"قطعة-76","area":789,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987988,31.192272],[35.98797,31.192191],[35.987966,31.192178],[35.98796,31.192165],[35.987951,31.192153],[35.98794,31.192143],[35.987927,31.192134],[35.987912,31.192127],[35.987897,31.192123],[35.987881,31.19212],[35.987865,31.19212],[35.987849,31.192122],[35.987575,31.192173],[35.987618,31.192341],[35.987988,31.192272]]]}}},{"id":"land_1762098615141_0.9974258905309534","number":"قطعة-77","area":611,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_m0m9yt9cw","number":"قطعة-77","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985028,31.192305],[35.984967,31.192095],[35.984708,31.192151],[35.984769,31.192361],[35.985028,31.192305]]]}}},{"id":"land_1762098615141_0.3691168803635325","number":"قطعة-78","area":675,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_vf9bhi91u","number":"قطعة-78","area":791,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983867,31.192384],[35.983885,31.192378],[35.983901,31.192371],[35.983915,31.192361],[35.983927,31.192349],[35.983936,31.192336],[35.983943,31.192321],[35.983946,31.192306],[35.983947,31.19229],[35.983944,31.192274],[35.983899,31.192118],[35.983644,31.192173],[35.983715,31.192416],[35.983867,31.192384]]]}}},{"id":"land_1762098615141_0.730652702108973","number":"قطعة-79","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196497_4ms3gqt7r","number":"قطعة-79","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987618,31.192341],[35.987575,31.192173],[35.987247,31.192234],[35.98729,31.192402],[35.987618,31.192341]]]}}},{"id":"land_1762098615141_0.33338376142397674","number":"قطعة-80","area":675,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_35adz9vf1","number":"قطعة-80","area":791,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983562,31.192449],[35.983715,31.192416],[35.983644,31.192173],[35.98339,31.192227],[35.983435,31.192383],[35.983441,31.192398],[35.98345,31.192412],[35.983461,31.192424],[35.983475,31.192434],[35.983491,31.192443],[35.983508,31.192448],[35.983526,31.192451],[35.983544,31.192452],[35.983562,31.192449]]]}}},{"id":"land_1762098615142_0.9884963125710037","number":"قطعة-81","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_23simqkp1","number":"قطعة-81","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98729,31.192402],[35.987247,31.192234],[35.986919,31.192295],[35.986961,31.192463],[35.98729,31.192402]]]}}},{"id":"land_1762098615142_0.8052456855993712","number":"قطعة-82","area":663,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_38m32hxng","number":"قطعة-82","area":777,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987922,31.19246],[35.98794,31.192456],[35.987956,31.192449],[35.987971,31.192439],[35.987984,31.192427],[35.987994,31.192414],[35.988001,31.1924],[35.988006,31.192384],[35.988007,31.192368],[35.988005,31.192353],[35.987988,31.192272],[35.987618,31.192341],[35.98766,31.192509],[35.987922,31.19246]]]}}},{"id":"land_1762098615142_0.6333492477601256","number":"قطعة-83","area":627,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_m7wjqyf49","number":"قطعة-83","area":735,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98525,31.192496],[35.985266,31.192492],[35.98528,31.192485],[35.985293,31.192477],[35.985305,31.192468],[35.985315,31.192456],[35.985322,31.192444],[35.985327,31.192431],[35.98533,31.192417],[35.98533,31.192403],[35.985327,31.192389],[35.985287,31.19225],[35.985028,31.192305],[35.985092,31.192525],[35.98525,31.192496]]]}}},{"id":"land_1762098615142_0.07702404246145433","number":"قطعة-84","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_iehqzsf02","number":"قطعة-84","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986961,31.192463],[35.986919,31.192295],[35.986591,31.192356],[35.986633,31.192525],[35.986961,31.192463]]]}}},{"id":"land_1762098615142_0.39352784546384156","number":"قطعة-85","area":1256,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_atl3xjz5l","number":"قطعة-85","area":1472,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983238,31.192519],[35.983255,31.192513],[35.98327,31.192506],[35.983284,31.192496],[35.983296,31.192484],[35.983305,31.192471],[35.983312,31.192457],[35.983315,31.192441],[35.983316,31.192426],[35.983313,31.192411],[35.983313,31.192411],[35.983211,31.19206],[35.982952,31.192115],[35.982979,31.192209],[35.983012,31.192325],[35.983029,31.192384],[35.983077,31.192553],[35.983238,31.192519]]]}}},{"id":"land_1762098615142_0.08923988128971438","number":"قطعة-86","area":633,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_69ik0p4vq","number":"قطعة-86","area":742,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988455,31.192481],[35.988422,31.192328],[35.988411,31.192277],[35.988127,31.192323],[35.988171,31.192527],[35.988455,31.192481]]]}}},{"id":"land_1762098615142_0.14864448663860907","number":"قطعة-87","area":608,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_9msqr56uu","number":"قطعة-87","area":712,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984933,31.192555],[35.985092,31.192525],[35.985028,31.192305],[35.984769,31.192361],[35.984806,31.192486],[35.984812,31.192501],[35.98482,31.192515],[35.984832,31.192528],[35.984846,31.192538],[35.984861,31.192547],[35.984879,31.192553],[35.984897,31.192556],[35.984915,31.192557],[35.984933,31.192555]]]}}},{"id":"land_1762098615142_0.25241272910348944","number":"قطعة-88","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_youk79meg","number":"قطعة-88","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98766,31.192509],[35.987618,31.192341],[35.98729,31.192402],[35.987332,31.19257],[35.98766,31.192509]]]}}},{"id":"land_1762098615142_0.2226558171319487","number":"قطعة-89","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_4osi1jica","number":"قطعة-89","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986633,31.192525],[35.986591,31.192356],[35.986263,31.192417],[35.986305,31.192586],[35.986633,31.192525]]]}}},{"id":"land_1762098615142_0.20186248971112486","number":"قطعة-90","area":729,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_5xwdgla41","number":"قطعة-90","area":855,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984702,31.192578],[35.984661,31.192437],[35.984655,31.192422],[35.984647,31.192408],[35.984635,31.192396],[35.984621,31.192385],[35.984606,31.192377],[35.984588,31.192372],[35.984571,31.192369],[35.984552,31.192368],[35.984534,31.192371],[35.984341,31.192412],[35.984412,31.19264],[35.984702,31.192578]]]}}},{"id":"land_1762098615142_0.5928750767272298","number":"قطعة-91","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_hvpitgpbe","number":"قطعة-91","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987332,31.19257],[35.98729,31.192402],[35.986961,31.192463],[35.987004,31.192632],[35.987332,31.19257]]]}}},{"id":"land_1762098615142_0.10288700379434168","number":"قطعة-92","area":607,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_ltokeyhik","number":"قطعة-92","area":711,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984412,31.19264],[35.984341,31.192412],[35.984105,31.192463],[35.984176,31.19269],[35.984412,31.19264]]]}}},{"id":"land_1762098615142_0.3746220853483434","number":"قطعة-93","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_esbftbbpa","number":"قطعة-93","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987004,31.192632],[35.986961,31.192463],[35.986633,31.192525],[35.986676,31.192693],[35.987004,31.192632]]]}}},{"id":"land_1762098615142_0.9460465570479035","number":"قطعة-94","area":606,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_s7yuwym12","number":"قطعة-94","area":710,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983979,31.192733],[35.984176,31.19269],[35.984105,31.192463],[35.983869,31.192513],[35.983939,31.19274],[35.983979,31.192733]]]}}},{"id":"land_1762098615142_0.6474745311271736","number":"قطعة-95","area":633,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_og6bl55qq","number":"قطعة-95","area":742,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988499,31.192685],[35.988491,31.192648],[35.988456,31.192488],[35.988455,31.192481],[35.988171,31.192527],[35.988215,31.192731],[35.988499,31.192685]]]}}},{"id":"land_1762098615142_0.23845665668280325","number":"قطعة-96","area":612,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_vjtecxusq","number":"قطعة-96","area":717,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986676,31.192693],[35.986633,31.192525],[35.986305,31.192586],[35.986348,31.192754],[35.986676,31.192693]]]}}},{"id":"land_1762098615142_0.9669405740037038","number":"قطعة-97","area":1239,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_he0ewfud6","number":"قطعة-97","area":1452,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.983698,31.192785],[35.983939,31.19274],[35.983869,31.192513],[35.983233,31.19265],[35.983575,31.192808],[35.983698,31.192785]]]}}},{"id":"land_1762098615142_0.1747641443492307","number":"قطعة-98","area":758,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_mov1od4qa","number":"قطعة-98","area":888,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988087,31.192731],[35.988067,31.192636],[35.988063,31.192623],[35.988056,31.19261],[35.988047,31.192598],[35.988036,31.192588],[35.988023,31.192579],[35.988009,31.192573],[35.987994,31.192568],[35.987978,31.192565],[35.987961,31.192565],[35.987945,31.192567],[35.987659,31.19262],[35.987705,31.192804],[35.988087,31.192731]]]}}},{"id":"land_1762098615142_0.9867019838071712","number":"قطعة-99","area":606,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_m6koydwy2","number":"قطعة-99","area":710,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987705,31.192804],[35.987659,31.19262],[35.987362,31.192676],[35.987408,31.19286],[35.987705,31.192804]]]}}},{"id":"land_1762098615143_0.8897391799260801","number":"قطعة-100","area":610,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_8buep44g3","number":"قطعة-100","area":714,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987408,31.19286],[35.987362,31.192676],[35.987064,31.192731],[35.987111,31.192917],[35.987408,31.19286]]]}}},{"id":"land_1762098615143_0.743235663092129","number":"قطعة-101","area":633,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_118ey9xb4","number":"قطعة-101","area":742,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988543,31.192889],[35.988525,31.192807],[35.988499,31.192685],[35.988215,31.192731],[35.98826,31.192935],[35.988543,31.192889]]]}}},{"id":"land_1762098615143_0.42450764085132886","number":"قطعة-102","area":614,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_hvx8ak0kr","number":"قطعة-102","area":719,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987111,31.192917],[35.987064,31.192731],[35.986767,31.192787],[35.986814,31.192973],[35.987111,31.192917]]]}}},{"id":"land_1762098615143_0.20373128671766594","number":"قطعة-103","area":5006,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_pdx7o00us","number":"قطعة-103","area":5865,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"متاح","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985061,31.192994],[35.986307,31.192762],[35.986222,31.192425],[35.984964,31.19266],[35.984948,31.192664],[35.984934,31.19267],[35.98492,31.192678],[35.984909,31.192688],[35.984899,31.192699],[35.984892,31.192711],[35.984887,31.192725],[35.984884,31.192738],[35.984884,31.192752],[35.984887,31.192766],[35.984933,31.192926],[35.984939,31.192941],[35.984948,31.192955],[35.984959,31.192967],[35.984973,31.192978],[35.984989,31.192986],[35.985006,31.192992],[35.985024,31.192995],[35.985043,31.192996],[35.985061,31.192994]]]}}},{"id":"land_1762098615143_0.9162311190830259","number":"قطعة-104","area":745,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196498_0cgjdbccz","number":"قطعة-104","area":873,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988025,31.192934],[35.988042,31.192929],[35.988059,31.192922],[35.988074,31.192912],[35.988086,31.192901],[35.988096,31.192887],[35.988104,31.192873],[35.988108,31.192857],[35.98811,31.192841],[35.988108,31.192825],[35.988087,31.192731],[35.987705,31.192804],[35.987752,31.192987],[35.988025,31.192934]]]}}},{"id":"land_1762098615143_0.6939784805314921","number":"قطعة-105","area":0,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196499_hvxu0ti78","number":"قطعة-105","area":0,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988273,31.192997],[35.988273,31.192996],[35.988273,31.192997],[35.988273,31.192997]]]}}},{"id":"land_1762098615143_0.12209955062879307","number":"قطعة-106","area":607,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196499_nlyj6hr10","number":"قطعة-106","area":711,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986814,31.192973],[35.986767,31.192787],[35.986475,31.192841],[35.986522,31.193029],[35.986814,31.192973]]]}}},{"id":"land_1762098615143_0.936756641208203","number":"قطعة-107","area":606,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196499_w4tesrz22","number":"قطعة-107","area":710,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987752,31.192987],[35.987705,31.192804],[35.987408,31.19286],[35.987455,31.193045],[35.987752,31.192987]]]}}},{"id":"land_1762098615143_0.08275626861968799","number":"قطعة-108","area":610,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196499_r2om84ygd","number":"قطعة-108","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986522,31.193029],[35.986475,31.192841],[35.986183,31.192896],[35.98623,31.193085],[35.986522,31.193029]]]}}},{"id":"land_1762098615143_0.33897729783985675","number":"قطعة-109","area":610,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_totfii3zj","number":"قطعة-109","area":714,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987455,31.193045],[35.987408,31.19286],[35.987111,31.192917],[35.987158,31.193103],[35.987455,31.193045]]]}}},{"id":"land_1762098615143_0.7393870347311985","number":"قطعة-110","area":603,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_ydls0ugp9","number":"قطعة-110","area":707,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98623,31.193085],[35.986183,31.192896],[35.985896,31.192949],[35.985944,31.193139],[35.98623,31.193085]]]}}},{"id":"land_1762098615143_0.4981200192341816","number":"قطعة-111","area":613,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_ibe4dqc7u","number":"قطعة-111","area":719,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987158,31.193103],[35.987111,31.192917],[35.986814,31.192973],[35.986862,31.19316],[35.987158,31.193103]]]}}},{"id":"land_1762098615143_0.28188628465692545","number":"قطعة-112","area":607,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_790olcxtc","number":"قطعة-112","area":711,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985944,31.193139],[35.985896,31.192949],[35.985609,31.193003],[35.985657,31.193194],[35.985944,31.193139]]]}}},{"id":"land_1762098615143_0.7225033712322279","number":"قطعة-113","area":607,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_eusvi5swu","number":"قطعة-113","area":711,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986862,31.19316],[35.986814,31.192973],[35.986522,31.193029],[35.98657,31.193217],[35.986862,31.19316]]]}}},{"id":"land_1762098615143_0.1256854315012952","number":"قطعة-114","area":779,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_gx0tni5mm","number":"قطعة-114","area":912,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988597,31.19314],[35.988597,31.19314],[35.98856,31.192967],[35.988543,31.192889],[35.98826,31.192935],[35.988273,31.192996],[35.988273,31.192997],[35.98839,31.19322],[35.988597,31.19314]]]}}},{"id":"land_1762098615143_0.7156365140884341","number":"قطعة-115","area":610,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_dzfgkeel6","number":"قطعة-115","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985657,31.193194],[35.985609,31.193003],[35.985321,31.193056],[35.98537,31.193249],[35.985657,31.193194]]]}}},{"id":"land_1762098615143_0.7568711446894762","number":"قطعة-116","area":610,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_9cmhiuh7d","number":"قطعة-116","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98657,31.193217],[35.986522,31.193029],[35.98623,31.193085],[35.986278,31.193274],[35.98657,31.193217]]]}}},{"id":"land_1762098615143_0.12604645951993432","number":"قطعة-117","area":620,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_1hapqnx95","number":"قطعة-117","area":727,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98537,31.193249],[35.985321,31.193056],[35.98503,31.193111],[35.985081,31.193304],[35.98537,31.193249]]]}}},{"id":"land_1762098615143_0.30955918819006156","number":"قطعة-118","area":662,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_khadonw9u","number":"قطعة-118","area":775,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.98839,31.19322],[35.988273,31.192997],[35.988273,31.192997],[35.988038,31.193042],[35.988175,31.193302],[35.98839,31.19322]]]}}},{"id":"land_1762098615143_0.5691893095163723","number":"قطعة-119","area":603,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_wozbilsv4","number":"قطعة-119","area":706,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986278,31.193274],[35.98623,31.193085],[35.985944,31.193139],[35.985992,31.19333],[35.986278,31.193274]]]}}},{"id":"land_1762098615143_0.12441060008147709","number":"قطعة-120","area":602,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_8xd20051d","number":"قطعة-120","area":705,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987887,31.193216],[35.987819,31.193085],[35.987489,31.193149],[35.987584,31.193332],[35.987887,31.193216]]]}}},{"id":"land_1762098615143_0.8104257886724028","number":"قطعة-121","area":607,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_6qib9y2k8","number":"قطعة-121","area":711,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985992,31.19333],[35.985944,31.193139],[35.985657,31.193194],[35.985705,31.193385],[35.985992,31.19333]]]}}},{"id":"land_1762098615143_0.8394203215237285","number":"قطعة-122","area":712,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_a79c3oh6i","number":"قطعة-122","area":834,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.988175,31.193302],[35.988038,31.193042],[35.987819,31.193085],[35.987887,31.193216],[35.987972,31.19338],[35.988175,31.193302]]]}}},{"id":"land_1762098615143_0.8305781843311729","number":"قطعة-123","area":610,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_vok7amxsz","number":"قطعة-123","area":715,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985705,31.193385],[35.985657,31.193194],[35.98537,31.193249],[35.985419,31.193441],[35.985705,31.193385]]]}}},{"id":"land_1762098615143_0.40673082059042776","number":"قطعة-124","area":778,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_8hynr1tya","number":"قطعة-124","area":911,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987281,31.193389],[35.98752,31.193297],[35.987447,31.193157],[35.987056,31.193233],[35.987161,31.193435],[35.987281,31.193389]]]}}},{"id":"land_1762098615144_0.6325676577706445","number":"قطعة-125","area":616,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_9nnyb8pxu","number":"قطعة-125","area":721,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.985419,31.193441],[35.98537,31.193249],[35.985081,31.193304],[35.985132,31.193497],[35.985419,31.193441]]]}}},{"id":"land_1762098615144_0.9205784957650456","number":"قطعة-126","area":5910,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_wgmbbtibo","number":"قطعة-126","area":6924,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"available","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.984993,31.193117],[35.984866,31.193141],[35.984702,31.192578],[35.984412,31.19264],[35.984176,31.19269],[35.983979,31.192733],[35.983939,31.19274],[35.983698,31.192785],[35.983575,31.192808],[35.984764,31.193358],[35.985092,31.193509],[35.984993,31.193117]]]}}},{"id":"land_1762098615144_0.04272213609340192","number":"قطعة-127","area":632,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_b5a9yel10","number":"قطعة-127","area":741,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987972,31.19338],[35.987887,31.193216],[35.987584,31.193332],[35.98767,31.193497],[35.987972,31.19338]]]}}},{"id":"land_1762098615144_0.8310599576306433","number":"قطعة-128","area":784,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_dpn5ojiq7","number":"قطعة-128","area":919,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987041,31.193481],[35.987161,31.193435],[35.987056,31.193233],[35.986757,31.193292],[35.986887,31.193541],[35.987041,31.193481]]]}}},{"id":"land_1762098615144_0.4725040013096209","number":"قطعة-129","area":652,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_64jdhlx1e","number":"قطعة-129","area":764,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987632,31.193511],[35.98752,31.193297],[35.987281,31.193389],[35.987392,31.193603],[35.987632,31.193511]]]}}},{"id":"land_1762098615144_0.4394671599924871","number":"قطعة-130","area":652,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_w5n1ahwqi","number":"قطعة-130","area":764,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987392,31.193603],[35.987281,31.193389],[35.987161,31.193435],[35.987041,31.193481],[35.987043,31.193485],[35.987153,31.193696],[35.987392,31.193603]]]}}},{"id":"land_1762098615144_0.3006166538759516","number":"قطعة-131","area":652,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_cfxho53zi","number":"قطعة-131","area":764,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.987153,31.193696],[35.987043,31.193485],[35.987041,31.193481],[35.986887,31.193541],[35.986802,31.193573],[35.986913,31.193788],[35.987153,31.193696]]]}}},{"id":"land_1762098615144_0.7124897884504602","number":"قطعة-132","area":652,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_119d0dpt6","number":"قطعة-132","area":764,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986913,31.193788],[35.986802,31.193573],[35.986562,31.193665],[35.986674,31.19388],[35.986913,31.193788]]]}}},{"id":"land_1762098615144_0.4775903824841945","number":"قطعة-133","area":5280,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_i4dfkf86i","number":"قطعة-133","area":6187,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986084,31.193849],[35.986323,31.193757],[35.986562,31.193665],[35.986802,31.193573],[35.986887,31.193541],[35.986757,31.193292],[35.985255,31.193584],[35.985635,31.193759],[35.985805,31.193957],[35.986084,31.193849]]]}}},{"id":"land_1762098615144_0.5307422038026214","number":"قطعة-134","area":652,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_mme4ng6ag","number":"قطعة-134","area":764,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986674,31.19388],[35.986562,31.193665],[35.986323,31.193757],[35.986435,31.193972],[35.986674,31.19388]]]}}},{"id":"land_1762098615144_0.36938519918041546","number":"قطعة-135","area":652,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_qilqhrxcg","number":"قطعة-135","area":764,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986435,31.193972],[35.986323,31.193757],[35.986084,31.193849],[35.986195,31.194064],[35.986435,31.193972]]]}}},{"id":"land_1762098615144_0.37908455369594707","number":"قطعة-136","area":685,"price":"","owner":"غير محدد","regulation":"","color":"#FFFFFF","geometry":{"type":"Feature","properties":{"id":"PARCEL_1759703196500_drpjho251","number":"قطعة-136","area":803,"owner":"غير محدد","price":0,"zoning":"سكني","phones":"","status":"undefined","notes":""},"geometry":{"type":"Polygon","coordinates":[[[35.986195,31.194064],[35.986084,31.193849],[35.985805,31.193957],[35.98597,31.194151],[35.986195,31.194064]]]}}}];
+        let map;
+        let measureLayer = L.layerGroup();
+        let drawLayer = L.layerGroup();
+        let isMeasuringDistance = false;
+        let isMeasuringArea = false;
+        let isDrawing = false;
+        let measurePoints = [];
+        let userLocationMarker = null;
+        let watchId = null;
+        let currentTool = null;
+        let coordinateDisplay = null;
+        let scaleDisplay = null;
+        let osmLayer, satelliteLayer, hybridLayer, hybridLabels;
+
+        function initMap() {
+            const center = 'jordan' === 'jordan' ? [31.9539, 35.9106] : [23.8859, 45.0792];
+            const zoom = 'jordan' === 'jordan' ? 8 : 6;
+            
+            map = L.map('map', {
+                zoomControl: false,
+                attributionControl: false
+            }).setView(center, zoom);
+
+            osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            });
+
+            satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri'
+            });
+
+            hybridLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri'
+            });
+
+            hybridLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri'
+            });
+
+            hybridLayer.addTo(map);
+            hybridLabels.addTo(map);
+            
+            map.addLayer(measureLayer);
+            map.addLayer(drawLayer);
+
+            landsData.forEach(land => {
+               const layer = L.geoJSON(land.geometry, {
+    style: {
+        fillColor: '#000000',
+        color: '#000000',
+        weight: 2,
+        fillOpacity: 0.35,
+        opacity: 0.8
+    }
+}).addTo(map);
+
+                const popupContent = `
+                    <div class="popup-content">
+                        <div class="popup-header">
+                            <h3><i class="fas fa-map-marker-alt"></i> معلومات العقار</h3>
+                        </div>
+                        <div class="popup-body">
+                            <div class="popup-row">
+                                <span class="popup-label"><i class="fas fa-hashtag"></i> رقم العقار:</span>
+                                <span class="popup-value">${land.number || 'غير محدد'}</span>
+                            </div>
+                            <div class="popup-row">
+                                <span class="popup-label"><i class="fas fa-expand-arrows-alt"></i> المساحة:</span>
+                                <span class="popup-value">${land.area} م²</span>
+                            </div>
+                            <div class="popup-row">
+                                <span class="popup-label"><i class="fas fa-money-bill-wave"></i> السعر:</span>
+                                <span class="popup-value">${land.price ? land.price + ' دينار' : 'غير محدد'}</span>
+                            </div>
+                            <div class="popup-row">
+                                <span class="popup-label"><i class="fas fa-user"></i> المالك:</span>
+                                <span class="popup-value">${land.owner || 'غير محدد'}</span>
+                            </div>
+                            <div class="popup-row">
+                                <span class="popup-label"><i class="fas fa-building"></i> التنظيم:</span>
+                                <span class="popup-value">${land.regulation || 'غير محدد'}</span>
+                            </div>
+                            <div class="popup-row">
+                                <span class="popup-label"><i class="fas fa-status"></i> الحالة:</span>
+                                <span class="popup-value">${land.status || 'غير محدد'}</span>
+                            </div>  
+                            </div>
+                        </div>
+                        <div class="popup-actions">
+                            <button class="google-maps-btn" onclick="openGoogleMaps('${land.id}')">
+                                <i class="fas fa-map-marked-alt"></i> خرائط جوجل
+                            </button>
+                            <button class="zoom-to-btn" onclick="zoomToLand('${land.id}')">
+                                <i class="fas fa-search-plus"></i> تكبير
+                            </button>
+                            <button class="export-pdf-btn" onclick="exportLandPDF('${land.id}')">
+                                <i class="fas fa-file-pdf"></i> تصدير PDF
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                layer.bindPopup(popupContent, {
+                    maxWidth: 350,
+                    className: 'custom-popup'
+                });
+            });
+
+            coordinateDisplay = L.control({position: 'bottomleft'});
+            coordinateDisplay.onAdd = function(map) {
+                const div = L.DomUtil.create('div', 'coordinate-display');
+                div.innerHTML = '<span id="coordinates">الإحداثيات: --</span>';
+                return div;
+            };
+            coordinateDisplay.addTo(map);
+
+            scaleDisplay = L.control.scale({
+                position: 'bottomleft',
+                metric: true,
+                imperial: false
+            }).addTo(map);
+
+            map.on('mousemove', function(e) {
+                const lat = e.latlng.lat.toFixed(6);
+                const lng = e.latlng.lng.toFixed(6);
+                document.getElementById('coordinates').innerHTML = `الإحداثيات: ${lat}, ${lng}`;
+            });
+
+            if (landsData.length > 0) {
+                const bounds = L.geoJSON({
+                    type: 'FeatureCollection',
+                    features: landsData.map(l => l.geometry)
+                }).getBounds();
+                map.fitBounds(bounds);
+            }
+        }
+
+        function switchBaseLayer(layerType) {
+            map.eachLayer(function(layer) {
+                if (layer === osmLayer || layer === satelliteLayer || layer === hybridLayer || layer === hybridLabels) {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            document.querySelectorAll('.layer-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-layer="${layerType}"]`).classList.add('active');
+            
+            switch(layerType) {
+                case 'osm':
+                    map.addLayer(osmLayer);
+                    break;
+                case 'satellite':
+                    map.addLayer(satelliteLayer);
+                    break;
+                case 'hybrid':
+                    map.addLayer(hybridLayer);
+                    map.addLayer(hybridLabels);
+                    break;
+            }
+        }
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("active");
+}
+        function toggleTool(toolName) {
+            clearAllTools();
+            
+            const toolBtns = document.querySelectorAll('.tool-btn');
+            toolBtns.forEach(btn => btn.classList.remove('active'));
+            
+            if (currentTool === toolName) {
+                currentTool = null;
+                return;
+            }
+            
+            currentTool = toolName;
+            document.querySelector(`[data-tool="${toolName}"]`).classList.add('active');
+            
+            switch(toolName) {
+                case 'measure-distance':
+                    measureDistance();
+                    break;
+                case 'measure-area':
+                    measureArea();
+                    break;
+                case 'draw-point':
+                    enableDrawing('point');
+                    break;
+                case 'draw-line':
+                    enableDrawing('line');
+                    break;
+                case 'draw-polygon':
+                    enableDrawing('polygon');
+                    break;
+                case 'location':
+                    toggleLocation();
+                    break;
+            }
+        }
+
+        function clearAllTools() {
+            measureLayer.clearLayers();
+            measurePoints = [];
+            isMeasuringDistance = false;
+            isMeasuringArea = false;
+            isDrawing = false;
+            map.off('click');
+            
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+                if (userLocationMarker) {
+                    map.removeLayer(userLocationMarker);
+                    userLocationMarker = null;
+                }
+            }
+        }
+
+        function enableDrawing(type) {
+            isDrawing = true;
+            
+            map.on('click', function(e) {
+                if (!isDrawing) return;
+                
+                switch(type) {
+                    case 'point':
+                        L.marker(e.latlng, {
+                            icon: L.divIcon({
+                                className: 'custom-marker',
+                                html: '<i class="fas fa-map-pin" style="color: #000000; font-size: 20px;"></i>',
+                                iconSize: [20, 20]
+                            })
+                        }).addTo(drawLayer);
+                        break;
+                        
+                    case 'line':
+                        measurePoints.push(e.latlng);
+                        if (measurePoints.length > 1) {
+                            L.polyline(measurePoints, {
+                                color: '#3498db',
+                                weight: 3
+                            }).addTo(drawLayer);
+                        }
+                        break;
+                        
+                    case 'polygon':
+                        measurePoints.push(e.latlng);
+                        if (measurePoints.length > 2) {
+                            L.polygon(measurePoints, {
+                                color: '#2ecc71',
+                                fillColor: '#2ecc71',
+                                fillOpacity: 0.3,
+                                weight: 2
+                            }).addTo(drawLayer);
+                        }
+                        break;
+                }
+            });
+        }
+
+        function toggleLocation() {
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+                if (userLocationMarker) {
+                    map.removeLayer(userLocationMarker);
+                    userLocationMarker = null;
+                }
+            } else {
+                if ('geolocation' in navigator) {
+                    watchId = navigator.geolocation.watchPosition(
+                        function(position) {
+                            const lat = position.coords.latitude;
+                            const lng = position.coords.longitude;
+                            
+                            if (userLocationMarker) {
+                                userLocationMarker.setLatLng([lat, lng]);
+                            } else {
+                                userLocationMarker = L.marker([lat, lng], {
+                                    icon: L.divIcon({
+                                        className: 'user-location-marker',
+                                        html: '<div class="location-pulse"><div class="location-dot"></div></div>',
+                                        iconSize: [30, 30]
+                                    })
+                                }).addTo(map);
+                                map.setView([lat, lng], 15);
+                            }
+                        },
+                        function(error) {
+                            showNotification('لا يمكن تحديد موقعك: ' + error.message, 'error');
+                        },
+                        {
+                            enableHighAccuracy: true,
+                            maximumAge: 0
+                        }
+                    );
+                } else {
+                    showNotification('المتصفح لا يدعم تحديد الموقع', 'error');
+                }
+            }
+        }
+
+        function measureDistance() {
+            isMeasuringDistance = true;
+            measurePoints = [];
+            
+            map.on('click', function(e) {
+                if (!isMeasuringDistance) return;
+                
+                measurePoints.push(e.latlng);
+                
+                L.circleMarker(e.latlng, {
+                    radius: 6,
+                    color: '#FFFFFF',
+                    fillColor: '#FFFFFF',
+                    fillOpacity: 1,
+                    weight: 2
+                }).addTo(measureLayer);
+                
+                if (measurePoints.length > 1) {
+                    const lastTwo = measurePoints.slice(-2);
+                    const line = L.polyline(lastTwo, {
+                        color: '#3498db',
+                        weight: 3,
+                        dashArray: '5, 10'
+                    }).addTo(measureLayer);
+                    
+                    const distance = map.distance(lastTwo[0], lastTwo[1]);
+                    const midpoint = L.latLng(
+                        (lastTwo[0].lat + lastTwo[1].lat) / 2,
+                        (lastTwo[0].lng + lastTwo[1].lng) / 2
+                    );
+                    
+                    L.marker(midpoint, {
+                        icon: L.divIcon({
+                            className: 'distance-label',
+                            html: `<div class="measurement-tooltip">${formatDistance(distance)}</div>`
+                        })
+                    }).addTo(measureLayer);
+                }
+            });
+        }
+
+        function measureArea() {
+            isMeasuringArea = true;
+            measurePoints = [];
+            
+            map.on('click', function(e) {
+                if (!isMeasuringArea) return;
+                
+                measurePoints.push(e.latlng);
+                
+                L.circleMarker(e.latlng, {
+                    radius: 6,
+                    color: '#000000',
+                    fillColor: '#000000',
+                    fillOpacity: 1,
+                    weight: 2
+                }).addTo(measureLayer);
+                
+                if (measurePoints.length > 2) {
+                    measureLayer.clearLayers();
+                    
+                    const polygon = L.polygon(measurePoints, {
+                        color: '#000000',
+                        fillColor: '#000000',
+                        fillOpacity: 0.2,
+                        weight: 3,
+                        dashArray: '5, 10'
+                    }).addTo(measureLayer);
+                    
+                    measurePoints.forEach(point => {
+                        L.circleMarker(point, {
+                            radius: 6,
+                            color: '#000000',
+                            fillColor: '#000000',
+                            fillOpacity: 1,
+                            weight: 2
+                        }).addTo(measureLayer);
+                    });
+                    
+                    const area = calculatePolygonArea(measurePoints);
+                    const center = polygon.getBounds().getCenter();
+                    
+                    L.marker(center, {
+                        icon: L.divIcon({
+                            className: 'area-label',
+                            html: `<div class="measurement-tooltip area-tooltip">${formatArea(area)}</div>`
+                        })
+                    }).addTo(measureLayer);
+                }
+            });
+        }
+
+        function calculatePolygonArea(latlngs) {
+            if (!latlngs || latlngs.length < 3) return 0;
+            
+            const EARTH_RADIUS = 6371000;
+            
+            function toRadians(degrees) {
+                return degrees * Math.PI / 180;
+            }
+            
+            let area = 0;
+            const n = latlngs.length;
+            
+            for (let i = 0; i < n; i++) {
+                const p1 = latlngs[i];
+                const p2 = latlngs[(i + 1) % n];
+                
+                const lat1 = toRadians(p1.lat);
+                const lat2 = toRadians(p2.lat);
+                const lng1 = toRadians(p1.lng);
+                const lng2 = toRadians(p2.lng);
+                
+                area += (lng2 - lng1) * (2 + Math.sin(lat1) + Math.sin(lat2));
+            }
+            
+            area = Math.abs(area * EARTH_RADIUS * EARTH_RADIUS / 2);
+            
+            return area;
+        }
+
+        function formatDistance(meters) {
+            return meters.toFixed(2) + ' متر';
+        }
+
+        function formatArea(sqMeters) {
+            return sqMeters.toFixed(2) + ' متر مربع';
+        }
+
+        function zoomToExtent() {
+            if (landsData.length > 0) {
+                const bounds = L.geoJSON({
+                    type: 'FeatureCollection',
+                    features: landsData.map(l => l.geometry)
+                }).getBounds();
+                map.fitBounds(bounds);
+            }
+        }
+
+        function zoomToLand(landId) {
+            const land = landsData.find(l => l.id === landId);
+            if (land) {
+                const layer = L.geoJSON(land.geometry);
+                map.fitBounds(layer.getBounds());
+            }
+        }
+
+        function toggleContactModal() {
+            const modal = document.getElementById('contactModal');
+            modal.classList.toggle('active');
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+        
+async function exportLandPDF(landId) {
+    const land = landsData.find(l => l.id === landId);
+    if (!land) {
+        alert("⚠️ لم يتم العثور على العقار المحددة.");
+        return;
+    }
+
+    // عرض صفحة الطباعة
+    const printPage = document.getElementById("printPage");
+    printPage.style.display = "block";
+    setTimeout(() => printPage.classList.add("show"), 50);
+
+    // تعبئة بيانات العقار
+    document.getElementById("printLandNumber").textContent = land.number || "---";
+    document.getElementById("printLandArea").textContent = land.area ? land.area + " م²" : "---";
+    document.getElementById("printLandPrice").textContent = land.price ? land.price + " دينار" : "---";
+    document.getElementById("printLandOwner").textContent = land.owner || "---";
+    document.getElementById("printLandRegulation").textContent = land.regulation || "---";
+
+    // التاريخ والوقت
+    const now = new Date();
+    document.getElementById("printDate").textContent = now.toLocaleDateString("ar-EG");
+    document.getElementById("printTime").textContent = now.toLocaleTimeString("ar-EG");
+
+    // إعداد خريطة الطباعة
+    const container = document.getElementById("printMapContainer");
+    container.innerHTML = ""; // تنظيف المحتوى السابق
+
+    const printMap = L.map(container, {
+        zoomControl: false,
+        attributionControl: false
+    });
+
+    // طبقة الصورة الجوية
+    const hybrid = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { attribution: "Esri" }
+    ).addTo(printMap);
+
+    // طبقة الأسماء والحدود
+    const hybridLabels = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+        { attribution: "Esri" }
+    ).addTo(printMap);
+
+    // تجميع الطبقات
+    const group = L.featureGroup();
+
+    // رسم كل القطع
+    landsData.forEach(l => {
+        const isTarget = l.id === landId;
+
+        // رسم العقار
+        const polygon = L.geoJSON(l.geometry, {
+            style: {
+                color: isTarget ? "#FFD700" : "#555555", // أصفر للعقار المحددة
+                weight: isTarget ? 3 : 1.2,
+                fillColor: isTarget ? "#FFD700" : "#999999",
+                fillOpacity: isTarget ? 0.4 : 0.15
+            }
+        }).addTo(printMap);
+        group.addLayer(polygon);
+
+        // تحديد مركز العقار
+        const center = polygon.getBounds().getCenter();
+
+        // النص داخل العقار (بدون خلفية)
+        const labelHTML =
+            '<div style="'
+            + 'color:' + (isTarget ? 'black' : '#333') + ';'
+            + 'font-weight:bold;'
+            + 'font-size:12px;'
+            + 'text-align:center;'
+            + 'white-space:nowrap;'
+            + '">'
+            + (l.number || '')
+            + '</div>';
+
+        const label = L.marker(center, {
+            icon: L.divIcon({
+                className: "land-label",
+                html: labelHTML,
+                iconSize: [30, 20],
+                iconAnchor: [15, 10]
+            })
+        }).addTo(printMap);
+
+        group.addLayer(label);
+    });
+
+    // ضبط العرض على جميع القطع
+    printMap.fitBounds(group.getBounds());
+
+    // ⏱️ انتظر قليلاً حتى تحمل الخريطة ثم افتح نافذة الطباعة تلقائيًا
+    setTimeout(() => {
+        window.print();
+    }, 1500);
+}
+
+// دالة إغلاق صفحة الطباعة
+function closePrintView() {
+    const printPage = document.getElementById("printPage");
+    printPage.classList.remove("show");
+    setTimeout(() => {
+        printPage.style.display = "none";
+    }, 400);
+}
+
+// تفعيل الإغلاق عند الضغط على زر ESC
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closePrintView();
+});
+
+
+        function openGoogleMaps(landId) {
+            const land = landsData.find(l => l.id === landId);
+            if (!land) return;
+
+            const layer = L.geoJSON(land.geometry);
+            const bounds = layer.getBounds();
+            const center = bounds.getCenter();
+            
+            const googleMapsUrl = `https://www.google.com/maps?q=${center.lat},${center.lng}&z=18`;
+            
+            window.open(googleMapsUrl, '_blank', 'noopener,noreferrer');
+            showNotification('جاري فتح خرائط جوجل...', 'info');
+        }
+
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('contactModal');
+            
+            if (e.target === modal) {
+                modal.classList.remove('active');
+            }
+
+            
+        });
+
+        window.addEventListener('load', function() {
+            initMap();
+
+            
+        });
+        
+    </script>
+    
+
+            <script>
+                const iconsData = [];
+                function addClientIcons() {
+                    if (typeof L === 'undefined' || typeof map === 'undefined' || !iconsData.length) return false;
+                    iconsData.forEach(icon => {
+                        const divIcon = L.divIcon({
+                            className: 'emoji-icon',
+                            html: '<div style="font-size:' + icon.size + 'px;transform:rotate(' + (icon.rotation || 0) + 'deg);">' + icon.emoji + '</div>',
+                            iconSize: [icon.size, icon.size],
+                            iconAnchor: [icon.size/2, icon.size/2]
+                        });
+                        L.marker([icon.lat, icon.lng], { icon: divIcon }).addTo(map);
+                    });
+                    return true;
+                }
+                const tryAddIcons = setInterval(() => {
+                    if (addClientIcons()) clearInterval(tryAddIcons);
+                }, 1000);
+            </script>
+        </body>
+</html>
